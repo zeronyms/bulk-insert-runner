@@ -90,6 +90,16 @@ def detect_array_wrapper(payload: Any) -> tuple[str, list[dict[str, Any]]] | Non
     return None
 
 
+def detect_root_array(payload: Any) -> list[dict[str, Any]] | None:
+    """Detect if payload root is a non-empty JSON array of objects.
+
+    Example: [{"tagName": "Wait"}, {"tagName": "Mantap"}]
+    """
+    if isinstance(payload, list) and payload and all(isinstance(x, dict) for x in payload):
+        return payload
+    return None
+
+
 def detect_url_id_candidates(url: str, referer: str = "") -> list[tuple[str, str | None]]:
     """Detect dynamic ID candidates in the URL path, with optional suggested variable name.
 

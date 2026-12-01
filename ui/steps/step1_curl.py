@@ -6,7 +6,12 @@ from typing import Any
 
 import streamlit as st
 
-from core.curl_parser import detect_array_wrapper, detect_url_id_candidates, parse_curl
+from core.curl_parser import (
+    detect_array_wrapper,
+    detect_root_array,
+    detect_url_id_candidates,
+    parse_curl,
+)
 from ui.state import get_flattened_items, go_to_step, invalidate_editor
 
 
@@ -79,8 +84,10 @@ def process_curl_input(curl_cmd: str) -> None:
 
     # Detect grouped mode
     array_wrapper = detect_array_wrapper(sample_payload)
+    root_items = detect_root_array(sample_payload)
     mode = "standard"
     array_key: str | None = None
+    root_array = False
     group_by: str | None = None
     data_template: list[dict[str, Any]] = []
 
@@ -89,6 +96,10 @@ def process_curl_input(curl_cmd: str) -> None:
         mode = "grouped"
         array_key = arr_key
         data_template = [dict(x) for x in arr_items]
+    elif root_items is not None:
+        mode = "grouped"
+        root_array = True
+        data_template = [dict(x) for x in root_items]
 
     # Detect dynamic ID in URL
     referer_val = headers.get("Referer", "") or headers.get("referer", "")
@@ -113,6 +124,7 @@ def process_curl_input(curl_cmd: str) -> None:
         "headers": headers,
         "mode": mode,
         "array_key": array_key,
+        "root_array": root_array,
         "group_by": group_by,
         "sample_payload": sample_payload,
     }

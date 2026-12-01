@@ -78,6 +78,7 @@ def handle_extension_import() -> None:
         config.setdefault("group_by", None)
         config.setdefault("headers", {})
         config.setdefault("sample_payload", {})
+        config.setdefault("root_array", isinstance(config["sample_payload"], list))
 
         sample = config["sample_payload"]
         sample_items = sample if isinstance(sample, list) else [sample]

@@ -13,6 +13,7 @@ from core.config import (
 )
 from core.curl_parser import (
     detect_array_wrapper,
+    detect_root_array,
     detect_url_id_candidates,
     parse_curl,
 )
@@ -84,10 +85,12 @@ def menu_generate_template() -> None:
         url: str = parsed["url"]
         headers: dict[str, str] = parsed["headers"]
 
-        # Check for nested array wrapper in payload (e.g. {"courses": [...]})
+        # Check for nested array wrapper in payload (e.g. {"courses": [...]}) or root array ([...])
         array_wrapper = detect_array_wrapper(sample_payload)
+        root_items = detect_root_array(sample_payload)
         mode = "standard"
         array_key: str | None = None
+        root_array = False
         group_by: str | None = None
         data_template: list[dict[str, Any]] = []
 
@@ -106,6 +109,20 @@ def menu_generate_template() -> None:
                 mode = "grouped"
                 array_key = arr_key
                 data_template = [dict(x) for x in arr_items]
+        elif root_items is not None:
+            print(
+                f"\n[Detected Root Array Payload] Payload is a JSON array of "
+                f"{len(root_items)} item(s)."
+            )
+            use_grouped = (
+                input("Enable Batch Mode? (pack rows into root JSON array [...]) [Y/n]: ")
+                .strip()
+                .lower()
+            )
+            if use_grouped != "n":
+                mode = "grouped"
+                root_array = True
+                data_template = [dict(x) for x in root_items]
 
         # Check for dynamic ID in URL path (e.g. .../content/LRPN-RZ48G8E4/course)
         referer_val = headers.get("Referer", "") or headers.get("referer", "")
@@ -143,6 +160,7 @@ def menu_generate_template() -> None:
             "headers": headers,
             "mode": mode,
             "array_key": array_key,
+            "root_array": root_array,
             "group_by": group_by,
             "sample_payload": sample_payload,
         }
@@ -163,6 +181,8 @@ def menu_generate_template() -> None:
             print(f"   - Group By Column        : {group_by}")
         if array_key:
             print(f"   - Target Array Key       : {array_key}")
+        elif root_array:
+            print("   - Payload Format         : Root JSON Array ([...])")
         print(f"3. Headers config saved to  : {CONFIG_FILE.name}")
         if excel_ok:
             print(f"4. Excel template created at: {EXCEL_TEMPLATE.name} (⭐ Recommended)")
@@ -207,6 +227,7 @@ def menu_execute_bulk() -> None:
     sample_payload = config.get("sample_payload")
     mode = config.get("mode", "standard")
     array_key = config.get("array_key")
+    root_array = bool(config.get("root_array", False))
     group_by = config.get("group_by")
 
     try:
@@ -223,7 +244,8 @@ def menu_execute_bulk() -> None:
     print(f"Data Source: {data_file.name}")
     print(f"Target URL : {config['url']}")
     print(f"Method     : {config['method']}")
-    if mode == "grouped" and array_key:
+    if mode == "grouped" and (array_key or root_array):
+        target_desc = f"'{array_key}'" if array_key else "root array ([...])"
         if group_by:
             unique_groups = len(
                 {
@@ -232,10 +254,10 @@ def menu_execute_bulk() -> None:
                     if str(it.get(group_by, "")).strip()
                 }
             )
-            print(f"Mode       : Grouped by '{group_by}' into '{array_key}'")
+            print(f"Mode       : Grouped by '{group_by}' into {target_desc}")
             print(f"Total Data : {len(items)} row(s) -> {unique_groups} request(s)")
         else:
-            print(f"Mode       : Packed into array '{array_key}'")
+            print(f"Mode       : Packed into {target_desc}")
             print(f"Total Data : {len(items)} row(s) -> 1 request")
     else:
         print("Mode       : Standard (1 row = 1 request)")
@@ -267,6 +289,7 @@ def menu_execute_bulk() -> None:
         interval=interval,
         group_by=group_by,
         array_key=array_key,
+        root_array=root_array,
     )
 
     print("\n==============================================")

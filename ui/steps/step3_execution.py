@@ -21,6 +21,7 @@ def render_step3() -> None:
 
     mode = config.get("mode", "standard")
     array_key = config.get("array_key")
+    root_array = bool(config.get("root_array", False))
     group_by = config.get("group_by")
     url = config["url"]
     headers = config["headers"]
@@ -32,10 +33,16 @@ def render_step3() -> None:
         items=items,
         group_by=group_by,
         array_key=array_key,
+        root_array=root_array,
     )
     total_requests = len(tasks)
 
-    batch_sub = f"Array batch ({array_key})" if array_key else "Single item per request"
+    if array_key:
+        batch_sub = f"Array batch ({array_key})"
+    elif root_array:
+        batch_sub = "Root array batch ([...])"
+    else:
+        batch_sub = "Single item per request"
 
     # Spec metrics grid
     st.markdown(
@@ -122,7 +129,7 @@ def render_step3() -> None:
 
 
 def execute_requests_stream(
-    tasks: list[tuple[str, dict[str, str], dict[str, Any], str]],
+    tasks: list[tuple[str, dict[str, str], dict[str, Any] | list[dict[str, Any]], str]],
     method: str,
     interval: float,
     timeout: int,

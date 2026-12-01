@@ -10,6 +10,7 @@ from core.config import (
 )
 from core.curl_parser import (
     detect_array_wrapper,
+    detect_root_array,
     detect_url_id_candidates,
     parse_curl,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "WORKSPACE_CLEANUP_FILES",
     "build_execution_tasks",
     "detect_array_wrapper",
+    "detect_root_array",
     "detect_url_id_candidates",
     "execute_bulk_requests",
     "export_csv_template",

@@ -379,16 +379,19 @@ def format_template_str(template_str: str, values: dict[str, Any]) -> str:
 def group_items_for_request(
     items: list[dict[str, Any]],
     group_by: str | None,
-    array_key: str,
-) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    array_key: str | None = None,
+) -> list[tuple[dict[str, Any], dict[str, Any] | list[dict[str, Any]]]]:
     """Group flat items from Excel/CSV into batch requests.
 
     Returns a list of tuples: (context_vars, request_payload)
     - context_vars: e.g. {"learningPlanSerial": "LRPN-RZ48G8E4"}
-    - request_payload: e.g. {"courses": [course1, course2, ...]}
+    - request_payload: e.g. {"courses": [course1, ...]} or [item1, ...] when array_key is None
     """
     if not group_by:
-        return [({}, {array_key: items})]
+        payload: dict[str, Any] | list[dict[str, Any]] = (
+            {array_key: items} if array_key else items
+        )
+        return [({}, payload)]
 
     groups: dict[str, list[dict[str, Any]]] = {}
     for item in items:
@@ -401,10 +404,12 @@ def group_items_for_request(
         clean_item = {k: v for k, v in item.items() if k != group_by}
         groups[key_str].append(clean_item)
 
-    result: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    result: list[tuple[dict[str, Any], dict[str, Any] | list[dict[str, Any]]]] = []
     for key_str, group_rows in groups.items():
         context_vars = {group_by: key_str}
-        request_payload = {array_key: group_rows}
+        request_payload: dict[str, Any] | list[dict[str, Any]] = (
+            {array_key: group_rows} if array_key else group_rows
+        )
         result.append((context_vars, request_payload))
 
     return result
